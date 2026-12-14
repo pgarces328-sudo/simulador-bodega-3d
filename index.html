@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BODEGA INTELIGENTE 3D — SENA ADSO</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            accent: '#aa3bff',
+            surface: '#0b0c12',
+            panel: '#121420',
+            card: '#181b2b'
+          }
+        }
+      }
+    };
+  </script>
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    html, body {
+      background-color: #0b0c12;
+      color: #f3f4f6;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-surface text-gray-100">
+
+  <!-- Barra superior de navegación -->
+  <header class="border-b border-white/10 bg-panel sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-accent/20 border border-accent/50 flex items-center justify-center text-accent font-bold">
+          3D
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">
+            BODEGA INTELIGENTE 3D
+          </h1>
+          <p class="text-xs text-gray-400">
+            SENA ADSO — Actividad 3.4 | Cálculo y Simulación Logística
+          </p>
+        </div>
+      </div>
+
+      <nav class="flex flex-wrap items-center gap-2" role="tablist">
+        <button
+          id="tabSim"
+          type="button"
+          class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-accent text-white transition cursor-pointer"
+        >
+          Simulador 3D
+        </button>
+        <button
+          id="tabTheory"
+          type="button"
+          class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-card hover:bg-white/10 border border-white/10 text-gray-200 transition cursor-pointer"
+        >
+          Variables y Fórmulas
+        </button>
+        <button
+          id="tabTests"
+          type="button"
+          class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-card hover:bg-white/10 border border-white/10 text-gray-200 transition cursor-pointer"
+        >
+          Pruebas Obligatorias SENA
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- VISTA 1: SIMULADOR 3D -->
+  <main id="viewSim" class="flex-1 max-w-7xl w-full mx-auto px-4 py-5 pb-24 grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+    <!-- Columna izquierda: Entradas y Resultados -->
+    <section class="lg:col-span-5 flex flex-col gap-5">
+
+      <!-- Parámetros de entrada -->
+      <div class="bg-panel border border-white/10 rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-accent">
+            1. Parámetros de Entrada
+          </h2>
+          <button
+            id="btnReset"
+            type="button"
+            class="text-xs text-gray-400 hover:text-white underline cursor-pointer"
+          >
+            Restaurar valores base
+          </button>
+        </div>
+
+        <!-- Dimensiones de la bodega -->
+        <div>
+          <p class="text-xs font-medium text-gray-300 mb-2">Dimensiones de la bodega (metros)</p>
+          <div class="grid grid-cols-3 gap-2.5">
+            <label class="block">
+              <span class="text-[11px] text-gray-400">Largo L (m)</span>
+              <input id="whL" type="number" step="0.1" min="0.5" max="100" value="10"
+                class="mt-1 w-full rounded-lg bg-card border border-white/10 px-2.5 py-2 text-sm text-white focus:outline-none focus:border-accent" />
+            </label>
+            <label class="block">
+              <span class="text-[11px] text-gray-400">Ancho A (m)</span>
+              <input id="whA" type="number" step="0.1" min="0.5" max="100" value="8"
+                class="mt-1 w-full rounded-lg bg-card border border-white/10 px-2.5 py-2 text-sm text-white focus:outline-none focus:border-accent" />
+            </label>
+            <label class="block">
+              <span class="text-[11px] text-gray-400">Alto H (m)</span>
+              <input id="whH" type="number" step="0.1" min="0.5" max="50" value="4"
+                class="mt-1 w-full rounded-lg bg-card border border-white/10 px-2.5 py-2 text-sm text-white focus:outline-none focus:border-accent" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Dimensiones de la caja -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-medium text-gray-300">Dimensiones de la caja</span>
+            <select id="boxUnit"
+              class="rounded-md bg-card border border-white/10 px-2 py-1 text-xs text-gray-200 focus:outline-none focus:border-accent">
+              <option value="cm" selected>Centímetros (cm)</option>
+              <option value="m">Metros (m)</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-3 gap-2.5">
+            <label class="block">
+              <span id="lblBoxL" class="text-[11px] text-gray-400">Largo l (cm)</span>
+              <input id="boxL" type="number" step="1" min="1" value="50"
+                class="mt-1 w-full rounded-lg bg-card border border-white/10 px-2.5 py-2 text-sm text-white focus:outline-none focus:border-accent" />
+            </label>
+            <label class="block">
+              <span id="lblBoxA" class="text-[11px] text-gray-400">Ancho a (cm)</span>
+              <input id="boxA" type="number" step="1" min="1" value="40"
+                class="mt-1 w-full rounded-lg bg-card border border-white/10 px-2.5 py-2 text-sm text-white focus:outline-none focus:border-accent" />
+            </label>
+            <label class="block">
+              <span id="lblBoxH" class="text-[11px] text-gray-400">Alto h (cm)</span>
+              <input id="boxH" type="number" step="1" min="1" value="40"
+                class="mt-1 w-full rounded-lg bg-card border border-white/10 px-2.5 py-2 text-sm text-white focus:outline-none focus:border-accent" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Cantidad y orientación -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label class="block">
+            <span class="text-xs font-medium text-gray-300">Cantidad de cajas a guardar (N)</span>
+            <input id="boxQty" type="number" step="1" min="0" value="1000"
+              class="mt-1 w-full rounded-lg bg-card border border-white/10 px-3 py-2 text-sm text-white focus:outline-none focus:border-accent" />
+          </label>
+
+          <label class="block">
+            <span class="text-xs font-medium text-gray-300">Orientación de la caja</span>
+            <select id="orientationSelect"
+              class="mt-1 w-full rounded-lg bg-card border border-white/10 px-3 py-2 text-sm text-white focus:outline-none focus:border-accent">
+              <option value="best">Óptima automática (Mejor de 6)</option>
+            </select>
+          </label>
+        </div>
+
+        <!-- Caja de validación -->
+        <div id="validationBox" class="hidden rounded-xl border border-red-500/40 bg-red-950/40 px-3.5 py-2.5 text-xs text-red-200"></div>
+      </div>
+
+      <!-- Resultados calculados -->
+      <div class="bg-panel border border-white/10 rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-accent">
+            2. Resultados y Fórmulas
+          </h2>
+          <button
+            id="btnCopyResults"
+            type="button"
+            class="px-3 py-1 rounded-lg text-xs font-medium bg-card hover:bg-white/10 border border-white/10 text-gray-200 transition cursor-pointer"
+          >
+            Copiar cálculos
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 text-xs">
+          <div class="bg-card rounded-xl p-3 border border-white/5">
+            <div class="text-gray-400">Área del piso (S)</div>
+            <div id="resArea" class="text-base font-bold text-white mt-0.5">—</div>
+          </div>
+          <div class="bg-card rounded-xl p-3 border border-white/5">
+            <div class="text-gray-400">Volumen bodega (Vb)</div>
+            <div id="resVb" class="text-base font-bold text-white mt-0.5">—</div>
+          </div>
+          <div class="bg-card rounded-xl p-3 border border-white/5">
+            <div class="text-gray-400">Volumen caja (Vc)</div>
+            <div id="resVc" class="text-base font-bold text-white mt-0.5">—</div>
+          </div>
+          <div class="bg-card rounded-xl p-3 border border-white/5">
+            <div class="text-gray-400">Capacidad máxima (C)</div>
+            <div id="resCap" class="text-base font-bold text-accent mt-0.5">—</div>
+            <div id="resCapFormula" class="text-[11px] text-gray-400 mt-0.5">—</div>
+          </div>
+          <div class="bg-card rounded-xl p-3 border border-white/5">
+            <div class="text-gray-400">Volumen ocupado (Vo)</div>
+            <div id="resVo" class="text-base font-bold text-white mt-0.5">—</div>
+          </div>
+          <div class="bg-card rounded-xl p-3 border border-white/5">
+            <div class="text-gray-400">Volumen disponible (Vd)</div>
+            <div id="resVd" class="text-base font-bold text-white mt-0.5">—</div>
+          </div>
+        </div>
+
+        <!-- Barra de ocupación -->
+        <div class="bg-card rounded-xl p-3.5 border border-white/5 space-y-2">
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-gray-300 font-medium">Porcentaje de ocupación (%O)</span>
+            <span id="resOcc" class="font-bold text-accent text-sm">—</span>
+          </div>
+          <div class="w-full h-2.5 rounded-full bg-surface overflow-hidden">
+            <div id="occBar" class="h-full bg-accent transition-all duration-300" style="width: 0%;"></div>
+          </div>
+          <p id="resGridDetail" class="text-[11px] text-gray-400">—</p>
+          <p id="resRenderedDetail" class="text-[11px] text-gray-400">—</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Columna derecha: Visor 3D -->
+    <section class="lg:col-span-7 flex flex-col">
+      <div class="bg-panel border border-white/10 rounded-2xl p-4 sm:p-5 flex-1 flex flex-col min-h-[460px]">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-sm font-semibold uppercase tracking-wider text-accent">
+              3. Representación Tridimensional (3D)
+            </h2>
+            <p class="text-xs text-gray-400">
+              Arrastra para rotar • Rueda del ratón para zoom • Clic derecho o Shift+arrastrar para mover
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button
+              id="btnResetCamera"
+              type="button"
+              class="px-2.5 py-1 rounded-lg text-xs bg-card hover:bg-white/10 border border-white/10 text-gray-200 cursor-pointer"
+            >
+              Centrar cámara
+            </button>
+          </div>
+        </div>
+
+        <div id="canvasContainer" class="relative flex-1 min-h-[400px] rounded-xl overflow-hidden bg-surface border border-white/10">
+          <div id="webglFallback" class="hidden absolute inset-0 flex items-center justify-center p-6 text-center text-sm text-gray-300">
+            Tu navegador no pudo inicializar WebGL para la vista 3D.
+          </div>
+        </div>
+
+        <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-gray-400">
+          <span>Límite de renderizado en tiempo real: hasta 3,000 cajas visibles (los cálculos son exactos para cualquier cantidad).</span>
+          <span id="sceneStats" class="text-gray-300 font-medium">0 cajas en escena</span>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- VISTA 2: VARIABLES Y FÓRMULAS -->
+  <section id="viewTheory" class="hidden flex-1 max-w-4xl w-full mx-auto px-4 py-6 pb-28 space-y-5">
+    <div class="bg-panel border border-white/10 rounded-2xl p-5 sm:p-6 space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+        <div>
+          <h2 class="text-lg font-bold text-white">Variables Físicas y Fórmulas (Partes 1 y 2)</h2>
+          <p class="text-xs text-gray-400">Fundamento físico y matemático aplicado en BODEGA INTELIGENTE 3D</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            id="btnCopyTheory"
+            type="button"
+            class="px-3.5 py-2 rounded-lg text-xs font-medium bg-accent hover:bg-accent/90 text-white cursor-pointer"
+          >
+            Copiar todo (Partes 1 y 2)
+          </button>
+          <button
+            type="button"
+            data-back-sim
+            class="px-3.5 py-2 rounded-lg text-xs font-medium bg-card hover:bg-white/10 border border-white/10 text-gray-200 cursor-pointer"
+          >
+            Volver al Simulador
+          </button>
+        </div>
+      </div>
+
+      <div class="space-y-3 text-sm text-gray-300">
+        <h3 class="text-sm font-semibold uppercase tracking-wider text-accent">1. Variables relacionadas con la ocupación del espacio</h3>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div class="bg-card border border-white/5 rounded-xl p-4 space-y-1.5">
+            <div class="font-semibold text-white">De la bodega (en metros)</div>
+            <p class="text-xs text-gray-400 leading-relaxed">
+              <strong>Largo (L), Ancho (A) y Alto (H):</strong> Medidas internas que definen el espacio máximo disponible.<br />
+              <strong>Área del piso (S) y Volumen (Vb):</strong> Superficie del suelo (m²) y espacio total por dentro (m³).
+            </p>
+          </div>
+          <div class="bg-card border border-white/5 rounded-xl p-4 space-y-1.5">
+            <div class="font-semibold text-white">De las cajas (en metros)</div>
+            <p class="text-xs text-gray-400 leading-relaxed">
+              <strong>Largo (l), Ancho (a) y Alto (h):</strong> Medidas de cada caja individual y sus <strong>6 orientaciones</strong> posibles.<br />
+              <strong>Volumen de la caja (Vc):</strong> Espacio que ocupa una sola caja (m³).
+            </p>
+          </div>
+          <div class="bg-card border border-white/5 rounded-xl p-4 space-y-1.5">
+            <div class="font-semibold text-white">De capacidad y ocupación</div>
+            <p class="text-xs text-gray-400 leading-relaxed">
+              <strong>Cajas por eje (NL, NA, NH):</strong> Cajas enteras en fila por largo, ancho y alto.<br />
+              <strong>Capacidad (C), Guardadas (N), Vo, Vd y %O:</strong> Máximo posible, cajas ingresadas, volumen usado, disponible y porcentaje de ocupación.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="space-y-2 text-sm text-gray-300">
+        <h3 class="text-sm font-semibold uppercase tracking-wider text-accent">Importancia de estas variables</h3>
+        <ul class="list-disc pl-5 space-y-1.5 text-xs sm:text-sm text-gray-300">
+          <li><strong>Mismas unidades:</strong> Pasar todo a metros evita errores en los cálculos de área y volumen.</li>
+          <li><strong>Cajas enteras sin salirse:</strong> Calcular NL, NA y NH redondeando hacia abajo garantiza que en el 3D las cajas no se partan, no se monten una encima de otra ni atraviesen las paredes.</li>
+          <li><strong>Aprovechar el espacio:</strong> Evaluar las 6 orientaciones de la caja permite encontrar la posición en la que caben más unidades y saber cuánto espacio real queda libre para pasillos o estanterías.</li>
+        </ul>
+      </div>
+
+      <div class="space-y-2 text-sm text-gray-300">
+        <h3 class="text-sm font-semibold uppercase tracking-wider text-accent">2. Fórmulas físicas y matemáticas</h3>
+        <div class="bg-card border border-white/10 rounded-xl p-4 font-mono text-xs sm:text-sm space-y-1.5 text-gray-200">
+          <div>• Área del piso: <strong>S = L × A</strong> (m²)</div>
+          <div>• Volumen de la bodega: <strong>Vb = L × A × H</strong> (m³)</div>
+          <div>• Volumen de una caja: <strong>Vc = l × a × h</strong> (m³)</div>
+          <div>• Cajas por largo: <strong>NL = ⌊L / l⌋</strong></div>
+          <div>• Cajas por ancho: <strong>NA = ⌊A / a⌋</strong></div>
+          <div>• Cajas por altura: <strong>NH = ⌊H / h⌋</strong></div>
+          <div>• Capacidad máxima estimada: <strong>C = NL × NA × NH</strong> (mejor de las 6 orientaciones)</div>
+          <div>• Volumen ocupado: <strong>Vo = Vc × N</strong> (m³)</div>
+          <div>• Volumen disponible: <strong>Vd = Vb − Vo</strong> (m³)</div>
+          <div>• Porcentaje de ocupación: <strong>%O = (Vo / Vb) × 100</strong></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VISTA 3: PRUEBAS OBLIGATORIAS SENA -->
+  <section id="viewTests" class="hidden flex-1 max-w-4xl w-full mx-auto px-4 py-6 pb-28 space-y-5">
+    <div class="bg-panel border border-white/10 rounded-2xl p-5 sm:p-6 space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+        <div>
+          <h2 class="text-lg font-bold text-white">Pruebas Obligatorias — Numeral 3.4 SENA</h2>
+          <p class="text-xs text-gray-400">Carga cada escenario en el simulador para verificar los cálculos y tomar tus capturas de evidencia</p>
+        </div>
+        <button
+          type="button"
+          data-back-sim
+          class="px-3.5 py-2 rounded-lg text-xs font-medium bg-card hover:bg-white/10 border border-white/10 text-gray-200 cursor-pointer"
+        >
+          Volver al Simulador
+        </button>
+      </div>
+
+      <div class="space-y-4">
+        <!-- Prueba 1 -->
+        <div class="bg-card border border-white/10 rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="space-y-1">
+            <div class="text-sm font-bold text-white">Prueba 1: Cambiar las dimensiones de la bodega</div>
+            <p class="text-xs text-gray-400">
+              Bodega: <strong>12 m × 10 m × 5 m</strong> | Cajas: <strong>50 × 40 × 40 cm</strong> | Cantidad: <strong>1.500 cajas</strong>.
+            </p>
+            <p class="text-xs text-accent">
+              Resultado esperado: S = 120,00 m² | Vb = 600,00 m³ | C = 7.500 cajas (24×25×12) | Vo = 120,00 m³ | %O = 20,00 %.
+            </p>
+          </div>
+          <button id="runTest1" type="button" class="shrink-0 px-4 py-2 rounded-lg text-xs font-semibold bg-accent hover:bg-accent/90 text-white cursor-pointer">
+            Ejecutar Prueba 1
+          </button>
+        </div>
+
+        <!-- Prueba 2 -->
+        <div class="bg-card border border-white/10 rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="space-y-1">
+            <div class="text-sm font-bold text-white">Prueba 2: Modificar las dimensiones de las cajas</div>
+            <p class="text-xs text-gray-400">
+              Bodega: <strong>10 m × 8 m × 4 m</strong> | Cajas: <strong>80 × 60 × 50 cm</strong> | Cantidad: <strong>500 cajas</strong>.
+            </p>
+            <p class="text-xs text-accent">
+              Capacidad óptima rotada: <strong>1.300 cajas</strong> (20×13×5) | Sin rotar (l×a×h): <strong>1.248 cajas</strong> (12×13×8) | Con 500 cajas: Vc = 0,2400 m³ | Vo = 120,00 m³ | Vd = 200,00 m³ | %O = 37,50 %.
+            </p>
+          </div>
+          <button id="runTest2" type="button" class="shrink-0 px-4 py-2 rounded-lg text-xs font-semibold bg-accent hover:bg-accent/90 text-white cursor-pointer">
+            Ejecutar Prueba 2
+          </button>
+        </div>
+
+        <!-- Prueba 3 -->
+        <div class="bg-card border border-white/10 rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="space-y-1">
+            <div class="text-sm font-bold text-white">Prueba 3: Cambiar la cantidad de cajas</div>
+            <p class="text-xs text-gray-400">
+              Bodega: <strong>10 m × 8 m × 4 m</strong> | Cajas: <strong>50 × 40 × 40 cm</strong> | Cantidad: <strong>2.000 cajas</strong>.
+            </p>
+            <p class="text-xs text-accent">
+              Resultado esperado: C = 4.000 cajas (20×20×10) | Vo = 160,00 m³ | Vd = 160,00 m³ | %O = 50,00 %.
+            </p>
+          </div>
+          <button id="runTest3" type="button" class="shrink-0 px-4 py-2 rounded-lg text-xs font-semibold bg-accent hover:bg-accent/90 text-white cursor-pointer">
+            Ejecutar Prueba 3
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Toast de notificación -->
+  <div id="toast" class="fixed bottom-20 right-5 z-50 hidden bg-accent text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg">
+    Copiado al portapapeles
+  </div>
+
+  <script>
+    function formatInt(value) {
+      const n = Math.trunc(Number(value) || 0);
+      return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    }
+
+    function safeFloorDiv(total, step) {
+      if (!(total > 0) || !(step > 0)) return 0;
+      return Math.floor(total / step + 1e-9);
+    }
+
+    // --- Navegación por pestañas ---
+    const tabSim = document.getElementById('tabSim');
+    const tabTheory = document.getElementById('tabTheory');
+    const tabTests = document.getElementById('tabTests');
+    const viewSim = document.getElementById('viewSim');
+    const viewTheory = document.getElementById('viewTheory');
+    const viewTests = document.getElementById('viewTests');
+
+    function switchTab(targetTab) {
+      const tabs = [
+        { btn: tabSim, view: viewSim, key: 'sim' },
+        { btn: tabTheory, view: viewTheory, key: 'theory' },
+        { btn: tabTests, view: viewTests, key: 'tests' }
+      ];
+
+      tabs.forEach((t) => {
+        const active = t.key === targetTab;
+        t.view.classList.toggle('hidden', !active);
+        if (active) {
+          t.btn.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-accent text-white transition cursor-pointer';
+        } else {
+          t.btn.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-card hover:bg-white/10 border border-white/10 text-gray-200 transition cursor-pointer';
+        }
+      });
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+
+      if (targetTab === 'sim' && renderer && camera) {
+        requestAnimationFrame(() => {
+          const w = container.clientWidth;
+          const h = Math.max(container.clientHeight, 1);
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+          renderer.setSize(w, h);
+        });
+      }
+    }
+
+    tabSim.addEventListener('click', () => switchTab('sim'));
+    tabTheory.addEventListener('click', () => switchTab('theory'));
+    tabTests.addEventListener('click', () => switchTab('tests'));
+    document.querySelectorAll('[data-back-sim]').forEach((btn) => {
+      btn.addEventListener('click', () => switchTab('sim'));
+    });
+
+    // --- Referencias DOM ---
+    const whL = document.getElementById('whL');
+    const whA = document.getElementById('whA');
+    const whH = document.getElementById('whH');
+    const boxUnit = document.getElementById('boxUnit');
+    const boxL = document.getElementById('boxL');
+    const boxA = document.getElementById('boxA');
+    const boxH = document.getElementById('boxH');
+    const boxQty = document.getElementById('boxQty');
+    const orientationSelect = document.getElementById('orientationSelect');
+    const validationBox = document.getElementById('validationBox');
+
+    const resArea = document.getElementById('resArea');
+    const resVb = document.getElementById('resVb');
+    const resVc = document.getElementById('resVc');
+    const resCap = document.getElementById('resCap');
+    const resCapFormula = document.getElementById('resCapFormula');
+    const resVo = document.getElementById('resVo');
+    const resVd = document.getElementById('resVd');
+    const resOcc = document.getElementById('resOcc');
+    const occBar = document.getElementById('occBar');
+    const resGridDetail = document.getElementById('resGridDetail');
+    const resRenderedDetail = document.getElementById('resRenderedDetail');
+    const sceneStats = document.getElementById('sceneStats');
+
+    // --- Configuración Three.js ---
+    const container = document.getElementById('canvasContainer');
+    const fallback = document.getElementById('webglFallback');
+    let scene, camera, renderer, warehouseGroup, boxesMesh;
+    let isDragging = false, isPanning = false, prevMouse = { x: 0, y: 0 };
+    let spherical = { radius: 18, theta: Math.PI / 4, phi: Math.PI / 3 };
+    let target = new THREE.Vector3(0, 1.5, 0);
+
+    function initThree() {
+      try {
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0b0c12);
+
+        camera = new THREE.PerspectiveCamera(
+          45,
+          container.clientWidth / Math.max(container.clientHeight, 1),
+          0.1,
+          500
+        );
+
+        renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(container.clientWidth, container.clientHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        container.appendChild(renderer.domElement);
+
+        scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+
+        const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+        dirLight.position.set(15, 25, 20);
+        scene.add(dirLight);
+
+        const backLight = new THREE.DirectionalLight(0xaa3bff, 0.35);
+        backLight.position.set(-15, 10, -15);
+        scene.add(backLight);
+
+        warehouseGroup = new THREE.Group();
+        scene.add(warehouseGroup);
+
+        updateCameraPosition();
+        bindCameraControls();
+        animate();
+      } catch (e) {
+        fallback.classList.remove('hidden');
+      }
+    }
+
+    function updateCameraPosition() {
+      if (!camera) return;
+      spherical.phi = Math.max(0.15, Math.min(Math.PI / 2 - 0.03, spherical.phi));
+      spherical.radius = Math.max(3, Math.min(120, spherical.radius));
+
+      const x = target.x + spherical.radius * Math.sin(spherical.phi) * Math.sin(spherical.theta);
+      const y = target.y + spherical.radius * Math.cos(spherical.phi);
+      const z = target.z + spherical.radius * Math.sin(spherical.phi) * Math.cos(spherical.theta);
+
+      camera.position.set(x, y, z);
+      camera.lookAt(target);
+    }
+
+    function bindCameraControls() {
+      const dom = renderer.domElement;
+      dom.addEventListener('contextmenu', (e) => e.preventDefault());
+
+      dom.addEventListener('pointerdown', (e) => {
+        isDragging = true;
+        isPanning = e.button === 2 || e.shiftKey;
+        prevMouse = { x: e.clientX, y: e.clientY };
+      });
+
+      window.addEventListener('pointerup', () => {
+        isDragging = false;
+        isPanning = false;
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (!isDragging) return;
+        const dx = e.clientX - prevMouse.x;
+        const dy = e.clientY - prevMouse.y;
+        prevMouse = { x: e.clientX, y: e.clientY };
+
+        if (isPanning) {
+          const right = new THREE.Vector3();
+          camera.getWorldDirection(right);
+          right.cross(camera.up).normalize();
+          const panSpeed = spherical.radius * 0.0018;
+          target.addScaledVector(right, -dx * panSpeed);
+          target.y += dy * panSpeed;
+          updateCameraPosition();
+        } else {
+          spherical.theta -= dx * 0.007;
+          spherical.phi -= dy * 0.007;
+          updateCameraPosition();
+        }
+      });
+
+      dom.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        spherical.radius += e.deltaY * 0.012;
+        updateCameraPosition();
+      }, { passive: false });
+
+      window.addEventListener('resize', () => {
+        if (!renderer || !camera) return;
+        const w = container.clientWidth;
+        const h = Math.max(container.clientHeight, 1);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      });
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      if (renderer && scene && camera) {
+        renderer.render(scene, camera);
+      }
+    }
+
+    function getOrientations(l, a, h, L, A, H) {
+      const perms = [
+        { id: '1', name: 'l × a × h', dims: [l, a, h] },
+        { id: '2', name: 'l × h × a', dims: [l, h, a] },
+        { id: '3', name: 'a × l × h', dims: [a, l, h] },
+        { id: '4', name: 'a × h × l', dims: [a, h, l] },
+        { id: '5', name: 'h × l × a', dims: [h, l, a] },
+        { id: '6', name: 'h × a × l', dims: [h, a, l] }
+      ];
+
+      return perms.map((p) => {
+        const [ox, oz, oy] = p.dims;
+        const nL = safeFloorDiv(L, ox);
+        const nA = safeFloorDiv(A, oz);
+        const nH = safeFloorDiv(H, oy);
+        const cap = nL * nA * nH;
+        return { ...p, ox, oz, oy, nL, nA, nH, cap };
+      });
+    }
+
+    function clearGroup(group) {
+      while (group.children.length > 0) {
+        const child = group.children[0];
+        if (child.geometry) child.geometry.dispose();
+        if (child.material) {
+          if (Array.isArray(child.material)) child.material.forEach((m) => m.dispose());
+          else child.material.dispose();
+        }
+        group.remove(child);
+      }
+    }
+
+    function rebuild3D(L, A, H, orient, qtyToPlace) {
+      if (!scene || !warehouseGroup) return;
+      clearGroup(warehouseGroup);
+
+      const floorGeo = new THREE.PlaneGeometry(L, A);
+      const floorMat = new THREE.MeshStandardMaterial({
+        color: 0x181c2e,
+        roughness: 0.8,
+        side: THREE.DoubleSide
+      });
+      const floor = new THREE.Mesh(floorGeo, floorMat);
+      floor.rotation.x = -Math.PI / 2;
+      warehouseGroup.add(floor);
+
+      const maxDim = Math.max(L, A);
+      const grid = new THREE.GridHelper(Math.ceil(maxDim * 1.2), 12, 0x3b4266, 0x1d2136);
+      grid.position.y = 0.002;
+      warehouseGroup.add(grid);
+
+      const whGeo = new THREE.BoxGeometry(L, H, A);
+      const edgesGeo = new THREE.EdgesGeometry(whGeo);
+      const edgesMat = new THREE.LineBasicMaterial({ color: 0xaa3bff });
+      const wireframe = new THREE.LineSegments(edgesGeo, edgesMat);
+      wireframe.position.set(0, H / 2, 0);
+      warehouseGroup.add(wireframe);
+
+      const maxRender = 3000;
+      const actualRender = Math.min(qtyToPlace, orient.cap, maxRender);
+
+      if (actualRender > 0 && orient.nL > 0 && orient.nA > 0 && orient.nH > 0) {
+        const gap = Math.min(0.015, orient.ox * 0.05, orient.oy * 0.05, orient.oz * 0.05);
+        const drawX = Math.max(0.01, orient.ox - gap);
+        const drawY = Math.max(0.01, orient.oy - gap);
+        const drawZ = Math.max(0.01, orient.oz - gap);
+
+        const boxGeo = new THREE.BoxGeometry(drawX, drawY, drawZ);
+        const boxMat = new THREE.MeshStandardMaterial({
+          color: 0xc59b6d,
+          roughness: 0.65,
+          metalness: 0.05
+        });
+
+        boxesMesh = new THREE.InstancedMesh(boxGeo, boxMat, actualRender);
+        const dummy = new THREE.Object3D();
+
+        let placed = 0;
+        const startX = -L / 2 + orient.ox / 2;
+        const startY = orient.oy / 2;
+        const startZ = -A / 2 + orient.oz / 2;
+
+        for (let y = 0; y < orient.nH && placed < actualRender; y++) {
+          for (let z = 0; z < orient.nA && placed < actualRender; z++) {
+            for (let x = 0; x < orient.nL && placed < actualRender; x++) {
+              dummy.position.set(
+                startX + x * orient.ox,
+                startY + y * orient.oy,
+                startZ + z * orient.oz
+              );
+              dummy.updateMatrix();
+              boxesMesh.setMatrixAt(placed, dummy.matrix);
+              placed++;
+            }
+          }
+        }
+        boxesMesh.instanceMatrix.needsUpdate = true;
+        warehouseGroup.add(boxesMesh);
+      }
+
+      sceneStats.textContent = `${formatInt(actualRender)} cajas en escena`;
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 2000);
+    }
+
+    function calculateAndUpdate() {
+      const L = parseFloat(whL.value);
+      const A = parseFloat(whA.value);
+      const H = parseFloat(whH.value);
+      const factor = boxUnit.value === 'cm' ? 0.01 : 1;
+
+      const l = parseFloat(boxL.value) * factor;
+      const a = parseFloat(boxA.value) * factor;
+      const h = parseFloat(boxH.value) * factor;
+      const requestedN = Math.trunc(parseFloat(boxQty.value));
+
+      const errors = [];
+      if (!(L > 0 && A > 0 && H > 0)) errors.push('Las dimensiones de la bodega (L, A, H) deben ser mayores que 0.');
+      if (!(l > 0 && a > 0 && h > 0)) errors.push('Las dimensiones de la caja (l, a, h) deben ser mayores que 0.');
+      if (isNaN(requestedN) || requestedN < 0) errors.push('La cantidad de cajas (N) debe ser un número entero mayor o igual a 0.');
+
+      if (errors.length > 0) {
+        validationBox.textContent = errors.join(' ');
+        validationBox.classList.remove('hidden');
+        return;
+      }
+
+      const orientations = getOrientations(l, a, h, L, A, H);
+      const bestOrient = [...orientations].sort((x, y) => y.cap - x.cap)[0];
+
+      const currentSel = orientationSelect.value;
+      orientationSelect.innerHTML = `<option value="best">Óptima automática (${bestOrient.name} → ${formatInt(bestOrient.cap)} cajas)</option>`;
+      orientations.forEach((o) => {
+        const opt = document.createElement('option');
+        opt.value = o.id;
+        opt.textContent = `Orientación ${o.id}: ${o.name} (${formatInt(o.cap)} cajas)`;
+        orientationSelect.appendChild(opt);
+      });
+      if ([...orientationSelect.options].some((o) => o.value === currentSel)) {
+        orientationSelect.value = currentSel;
+      } else {
+        orientationSelect.value = 'best';
+      }
+
+      const selectedOrient =
+        orientationSelect.value === 'best'
+          ? bestOrient
+          : orientations.find((o) => o.id === orientationSelect.value) || bestOrient;
+
+      if (selectedOrient.cap === 0) {
+        errors.push('Con las dimensiones actuales, ninguna caja cabe dentro de la bodega en la orientación seleccionada.');
+      }
+      if (requestedN > selectedOrient.cap) {
+        errors.push(`Se solicitaron ${formatInt(requestedN)} cajas, pero la capacidad máxima en esta orientación es ${formatInt(selectedOrient.cap)}. Se acomodarán ${formatInt(selectedOrient.cap)} cajas.`);
+      }
+
+      if (errors.length > 0) {
+        validationBox.textContent = errors.join(' ');
+        validationBox.classList.remove('hidden');
+      } else {
+        validationBox.classList.add('hidden');
+      }
+
+      const placedN = Math.min(requestedN, selectedOrient.cap);
+      const S = L * A;
+      const Vb = L * A * H;
+      const Vc = l * a * h;
+      const Vo = Vc * placedN;
+      const Vd = Math.max(0, Vb - Vo);
+      const occPercent = Vb > 0 ? (Vo / Vb) * 100 : 0;
+
+      resArea.textContent = `${S.toFixed(2)} m²`;
+      resVb.textContent = `${Vb.toFixed(2)} m³`;
+      resVc.textContent = `${Vc.toFixed(4)} m³`;
+      resCap.textContent = `${formatInt(selectedOrient.cap)} cajas`;
+      resCapFormula.textContent = `${selectedOrient.nL} × ${selectedOrient.nA} × ${selectedOrient.nH} = ${formatInt(selectedOrient.cap)}`;
+      resVo.textContent = `${Vo.toFixed(2)} m³`;
+      resVd.textContent = `${Vd.toFixed(2)} m³`;
+      resOcc.textContent = `${occPercent.toFixed(2)} %`;
+      occBar.style.width = `${Math.min(100, occPercent).toFixed(1)}%`;
+
+      resGridDetail.textContent = `Distribución (${selectedOrient.name}): NL = ${selectedOrient.nL}, NA = ${selectedOrient.nA}, NH = ${selectedOrient.nH} → C = ${formatInt(selectedOrient.cap)}`;
+      resRenderedDetail.textContent = `Cajas ubicadas: ${formatInt(placedN)} de ${formatInt(requestedN)} solicitadas`;
+
+      rebuild3D(L, A, H, selectedOrient, placedN);
+    }
+
+    // --- Eventos ---
+    [whL, whA, whH, boxL, boxA, boxH, boxQty, orientationSelect].forEach((el) => {
+      el.addEventListener('input', calculateAndUpdate);
+      el.addEventListener('change', calculateAndUpdate);
+    });
+
+    boxUnit.addEventListener('change', () => {
+      const isCm = boxUnit.value === 'cm';
+      document.getElementById('lblBoxL').textContent = isCm ? 'Largo l (cm)' : 'Largo l (m)';
+      document.getElementById('lblBoxA').textContent = isCm ? 'Ancho a (cm)' : 'Ancho a (m)';
+      document.getElementById('lblBoxH').textContent = isCm ? 'Alto h (cm)' : 'Alto h (m)';
+
+      const factor = isCm ? 100 : 0.01;
+      boxL.value = Number((parseFloat(boxL.value || 0) * factor).toFixed(2));
+      boxA.value = Number((parseFloat(boxA.value || 0) * factor).toFixed(2));
+      boxH.value = Number((parseFloat(boxH.value || 0) * factor).toFixed(2));
+      calculateAndUpdate();
+    });
+
+    document.getElementById('btnReset').addEventListener('click', () => {
+      whL.value = 10; whA.value = 8; whH.value = 4;
+      boxUnit.value = 'cm';
+      document.getElementById('lblBoxL').textContent = 'Largo l (cm)';
+      document.getElementById('lblBoxA').textContent = 'Ancho a (cm)';
+      document.getElementById('lblBoxH').textContent = 'Alto h (cm)';
+      boxL.value = 50; boxA.value = 40; boxH.value = 40;
+      boxQty.value = 1000;
+      orientationSelect.value = 'best';
+      calculateAndUpdate();
+    });
+
+    document.getElementById('btnResetCamera').addEventListener('click', () => {
+      spherical = { radius: 18, theta: Math.PI / 4, phi: Math.PI / 3 };
+      target = new THREE.Vector3(0, 1.5, 0);
+      updateCameraPosition();
+    });
+
+    document.getElementById('btnCopyResults').addEventListener('click', () => {
+      const text = [
+        'BODEGA INTELIGENTE 3D — RESULTADOS',
+        `Bodega: ${whL.value}m × ${whA.value}m × ${whH.value}m`,
+        `Caja: ${boxL.value} ${boxUnit.value} × ${boxA.value} ${boxUnit.value} × ${boxH.value} ${boxUnit.value}`,
+        `Área del piso (S): ${resArea.textContent}`,
+        `Volumen bodega (Vb): ${resVb.textContent}`,
+        `Volumen caja (Vc): ${resVc.textContent}`,
+        `Capacidad máxima (C): ${resCap.textContent} (${resCapFormula.textContent})`,
+        `Volumen ocupado (Vo): ${resVo.textContent}`,
+        `Volumen disponible (Vd): ${resVd.textContent}`,
+        `Porcentaje de ocupación (%O): ${resOcc.textContent}`,
+        resGridDetail.textContent
+      ].join('\n');
+      navigator.clipboard.writeText(text).then(() => showToast('Cálculos copiados'));
+    });
+
+    document.getElementById('btnCopyTheory').addEventListener('click', () => {
+      const text = [
+        'VARIABLES Y FÓRMULAS — BODEGA INTELIGENTE 3D',
+        'Variables: L, A, H (bodega en m); l, a, h (caja en m); S, Vb, Vc, NL, NA, NH, C, N, Vo, Vd, %O.',
+        'S = L × A',
+        'Vb = L × A × H',
+        'Vc = l × a × h',
+        'NL = ⌊L / l⌋, NA = ⌊A / a⌋, NH = ⌊H / h⌋',
+        'C = NL × NA × NH (mejor de 6 orientaciones)',
+        'Vo = Vc × N',
+        'Vd = Vb - Vo',
+        '%O = (Vo / Vb) × 100'
+      ].join('\n');
+      navigator.clipboard.writeText(text).then(() => showToast('Resumen copiado'));
+    });
+
+    // --- Pruebas obligatorias SENA ---
+    document.getElementById('runTest1').addEventListener('click', () => {
+      whL.value = 12; whA.value = 10; whH.value = 5;
+      boxUnit.value = 'cm';
+      document.getElementById('lblBoxL').textContent = 'Largo l (cm)';
+      document.getElementById('lblBoxA').textContent = 'Ancho a (cm)';
+      document.getElementById('lblBoxH').textContent = 'Alto h (cm)';
+      boxL.value = 50; boxA.value = 40; boxH.value = 40;
+      boxQty.value = 1500;
+      orientationSelect.value = 'best';
+      switchTab('sim');
+      calculateAndUpdate();
+      showToast('Prueba 1 cargada');
+    });
+
+    document.getElementById('runTest2').addEventListener('click', () => {
+      whL.value = 10; whA.value = 8; whH.value = 4;
+      boxUnit.value = 'cm';
+      document.getElementById('lblBoxL').textContent = 'Largo l (cm)';
+      document.getElementById('lblBoxA').textContent = 'Ancho a (cm)';
+      document.getElementById('lblBoxH').textContent = 'Alto h (cm)';
+      boxL.value = 80; boxA.value = 60; boxH.value = 50;
+      boxQty.value = 500;
+      orientationSelect.value = 'best';
+      switchTab('sim');
+      calculateAndUpdate();
+      showToast('Prueba 2 cargada');
+    });
+
+    document.getElementById('runTest3').addEventListener('click', () => {
+      whL.value = 10; whA.value = 8; whH.value = 4;
+      boxUnit.value = 'cm';
+      document.getElementById('lblBoxL').textContent = 'Largo l (cm)';
+      document.getElementById('lblBoxA').textContent = 'Ancho a (cm)';
+      document.getElementById('lblBoxH').textContent = 'Alto h (cm)';
+      boxL.value = 50; boxA.value = 40; boxH.value = 40;
+      boxQty.value = 2000;
+      orientationSelect.value = 'best';
+      switchTab('sim');
+      calculateAndUpdate();
+      showToast('Prueba 3 cargada');
+    });
+
+    initThree();
+    calculateAndUpdate();
+  </script>
+</body>
+</html>
